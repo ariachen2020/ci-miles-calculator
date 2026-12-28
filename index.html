@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>華航哩程試算（非官方）</title>
+<meta name="claude:search" content="非官方的華航華夏哩程酬賓計畫（Dynasty Flyer）飛行哩程與會籍積分試算器。輸入出發地、目的地、訂位艙等與會員等級，計算每段航班可累積的哩程、會員加成與估算會籍積分，並顯示距離金卡、翡翠卡、晶鑽卡的進度。可建立多段行程、來回票，支援天合聯盟夥伴航班的手動輸入。中文介面，深淺色主題。">
+<meta name="description" content="非官方的華航華夏哩程試算工具：輸入航線、訂位艙等與會員等級，試算可累積哩程、會員加成與會籍積分進度。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ariachen2020.github.io/ci-miles-calculator/">
+<meta property="og:title" content="華航哩程試算（非官方）">
+<meta property="og:description" content="輸入航線、訂位艙等與會員等級，試算華夏哩程可累積哩程與金卡／翡翠卡／晶鑽卡進度。">
+<meta property="og:image" content="https://ariachen2020.github.io/ci-miles-calculator/og.png">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one column, summary tiles first, then the segment builder, then rules */
+  --bg:#f4f6f7;
+  --surface:#ffffff;
+  --surface-2:#e9eef0;
+  --ink:#1b2428;
+  --ink-2:#5c6b72;
+  --line:#cfd9dd;
+  --plum:#1f6f8b;      /* accent: deep teal, deliberately not an airline colour */
+  --plum-soft:#dcedf3;
+  --gold:#b58a3a;
+  --emerald:#2f8a63;
+  --diamond:#4b5fb0;
+  --ok:#2f8a63;
+  --warn:#b36b1a;
+  --font-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#131a1d;--surface:#1b2428;--surface-2:#253136;--ink:#eaf0f2;--ink-2:#9fb0b7;
+    --line:#36464d;--plum:#5fb6d3;--plum-soft:#1f3a45;--gold:#d8ad5e;--emerald:#5cc497;--diamond:#8d9ee8;
+    --ok:#5cc497;--warn:#e09a4a;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131a1d;--surface:#1b2428;--surface-2:#253136;--ink:#eaf0f2;--ink-2:#9fb0b7;
+  --line:#36464d;--plum:#5fb6d3;--plum-soft:#1f3a45;--gold:#d8ad5e;--emerald:#5cc497;--diamond:#8d9ee8;
+  --ok:#5cc497;--warn:#e09a4a;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.55;font-size:15px}
+a{color:var(--plum)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+.banner{background:var(--plum-soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.banner > span:first-child{flex:1 1 520px}
+.banner .ver{color:var(--ink-2);white-space:nowrap}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px solid var(--plum);padding-bottom:14px;margin-bottom:22px}
+header h1{font-family:var(--font-display);font-size:30px;margin:0;letter-spacing:.02em;text-wrap:balance}
+header h1 small{display:block;font-family:var(--font-body);font-weight:400;font-size:13px;color:var(--ink-2);letter-spacing:.08em;margin-top:4px}
+.eyebrow{font-size:12px;color:var(--ink-2);letter-spacing:.12em;text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .lab{font-size:12px;color:var(--ink-2);letter-spacing:.06em}
+.tile .num{font-family:var(--font-mono);font-size:30px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:6px;color:var(--plum)}
+.tile .num.neutral{color:var(--ink)}
+.tile .sub{font-size:12px;color:var(--ink-2);margin-top:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.card h2{font-family:var(--font-display);font-size:19px;margin:0 0 12px;display:flex;align-items:baseline;gap:10px;text-wrap:balance}
+.card h2 .hint{font-family:var(--font-body);font-weight:400;font-size:12px;color:var(--ink-2)}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:4px}
+select,input[type=number],input[type=text]{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--plum);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 14px}
+button.primary{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:500}
+button.ghost{background:transparent}
+button.small{padding:5px 9px;font-size:13px}
+.seg-table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+.seg-table th,.seg-table td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:14px}
+.seg-table th{font-size:12px;color:var(--ink-2);font-weight:500;letter-spacing:.04em}
+.seg-table td.num,.seg-table th.num{text-align:right;font-family:var(--font-mono)}
+.seg-table tfoot td{font-weight:700;border-bottom:none;border-top:2px solid var(--ink)}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--plum-soft);color:var(--plum);font-weight:500;letter-spacing:.04em}
+.pill.est{background:transparent;border:1px dashed var(--ink-2);color:var(--ink-2)}
+.empty{color:var(--ink-2);font-size:14px;padding:18px 0 6px;text-align:center}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tier{border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-top:4px solid var(--tc)}
+.tier h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}
+.tier h3 span{font-family:var(--font-mono);font-size:13px;color:var(--ink-2);font-weight:500}
+.bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--tc);width:0;transition:width .3s}
+.tier .meta{font-size:12px;color:var(--ink-2);line-height:1.5}
+.tier .meta b{color:var(--ink)}
+.inline{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end}
+.inline > div{flex:1 1 160px}
+.seg-toggle{display:flex;gap:6px;margin-bottom:10px}
+.seg-toggle button[aria-pressed="true"]{background:var(--plum);border-color:var(--plum);color:#fff}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details + details{margin-top:10px}
+summary{cursor:pointer;font-weight:500}
+.rules{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.rules th,.rules td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.rules th{font-size:12px;color:var(--ink-2);font-weight:500}
+.rules input[type=number]{width:72px;padding:4px 6px;text-align:right;font-family:var(--font-mono)}
+.note{font-size:13px;color:var(--ink-2);margin:10px 0 0;line-height:1.6}
+.note b{color:var(--ink)}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:20px}
+.check input{width:16px;height:16px;accent-color:var(--plum)}
+footer{font-size:12px;color:var(--ink-2);margin-top:28px;line-height:1.7}
+@media (max-width:760px){
+  .tiles{grid-template-columns:1fr 1fr}
+  .row{grid-template-columns:1fr 1fr}
+  .tiers{grid-template-columns:1fr}
+  .tile .num{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>華航哩程試算<small>非官方工具 · 華夏哩程酬賓計畫 Dynasty Flyer · 華航／華信自營國際線 · 2025.11.27 會籍積分新制</small></h1>
+  <div class="eyebrow">單位：英哩 mi</div>
+</header>
+<div class="banner" role="note">
+  <span><b>非官方試算工具</b>，由個人整理，與中華航空無關。艙等比例與會籍門檻依華航官網公告整理，<b>會籍積分為估算值</b>；實際累積以華航官網與你的會員帳戶為準。</span>
+  <span class="ver">規則資料版本：2026-12-28</span>
+</div>
+
+<section class="tiles" aria-label="行程總覽">
+  <div class="tile"><div class="lab">基本飛行哩程</div><div class="num neutral" id="t-base">0</div><div class="sub">航線哩程 × 艙等比例</div></div>
+  <div class="tile"><div class="lab">會員加成</div><div class="num neutral" id="t-bonus">0</div><div class="sub" id="t-bonus-sub">一般會員無加成</div></div>
+  <div class="tile"><div class="lab">合計可累積哩程</div><div class="num" id="t-total">0</div><div class="sub" id="t-segs">0 個航段</div></div>
+  <div class="tile"><div class="lab">會籍積分（估算）</div><div class="num" id="t-sp">0</div><div class="sub" id="t-sp-sub">自營 0 分</div></div>
+</section>
+
+<section class="card">
+  <h2>加入航段 <span class="hint">依華航自營航班或天合聯盟夥伴航班分別計算</span></h2>
+  <div class="seg-toggle" role="group" aria-label="航班類型">
+    <button type="button" id="mode-ci" aria-pressed="true">華航／華信自營</button>
+    <button type="button" id="mode-partner" aria-pressed="false">天合聯盟夥伴航班</button>
+  </div>
+
+  <div id="form-ci">
+    <div class="row">
+      <div><label for="from">出發地</label><select id="from"></select></div>
+      <div><label for="to">目的地</label><select id="to"></select></div>
+      <div><label for="cls">訂位艙等</label><select id="cls"></select></div>
+      <div><label for="rt">票種</label><select id="rt"><option value="1">單程</option><option value="2" selected>來回</option></select></div>
+    </div>
+    <div class="inline" style="margin-top:10px">
+      <div><label for="custom-dist">自訂航線哩程（留空則用大圓距離）</label><input type="number" id="custom-dist" min="0" step="1" placeholder="例如 6,783"></div>
+      <div><label for="custom-sp">自訂每段會籍積分（留空則估算）</label><input type="number" id="custom-sp" min="0" step="1" placeholder="官網試算結果"></div>
+      <div style="flex:0 0 auto"><button type="button" class="primary" id="add">加入航段</button></div>
+    </div>
+  </div>
+
+  <div id="form-partner" hidden>
+    <div class="row">
+      <div><label for="p-name">航空公司／航段（備註）</label><input type="text" id="p-name" placeholder="例如 KE ICN–JFK"></div>
+      <div><label for="p-miles">實際入帳哩程</label><input type="number" id="p-miles" min="0" step="1" placeholder="依夥伴航空累積表"></div>
+      <div><label for="p-rt">段數</label><select id="p-rt"><option value="1">1 段</option><option value="2">2 段（來回）</option></select></div>
+      <div><button type="button" class="primary" id="p-add">加入航段</button></div>
+    </div>
+    <p class="note">夥伴航班的哩程依各夥伴航空的累積表入帳，請自行查表填入；會籍積分依入帳哩程分級：1–1,000 哩 5 分、1,001–3,000 哩 10 分、3,001–5,000 哩 20 分、5,001 哩以上 30 分。夥伴航班不計入自營積分。</p>
+  </div>
+
+  <div class="tablewrap">
+  <table class="seg-table" id="segs" hidden>
+    <thead><tr>
+      <th>航段</th><th>艙等</th><th class="num">航線哩程</th><th class="num">比例</th><th class="num">基本哩程</th><th class="num">加成</th><th class="num">小計</th><th class="num">會籍積分</th><th></th>
+    </tr></thead>
+    <tbody id="seg-body"></tbody>
+    <tfoot><tr>
+      <td colspan="2">合計</td><td class="num" id="f-dist">0</td><td></td><td class="num" id="f-base">0</td><td class="num" id="f-bonus">0</td><td class="num" id="f-total">0</td><td class="num" id="f-sp">0</td><td></td>
+    </tr></tfoot>
+  </table>
+  </div>
+  <div class="empty" id="empty">尚未加入航段。選擇出發地、目的地與訂位艙等後按「加入航段」。</div>
+  <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="ghost small" id="clear">清空全部</button></div>
+</section>
+
+<section class="card">
+  <h2>會員等級與會籍進度 <span class="hint">積分為估算值，以華航官網「哩程及積分試算」為準</span></h2>
+  <div class="inline">
+    <div><label for="tier">目前會員等級</label>
+      <select id="tier">
+        <option value="0">華夏卡（一般會員）</option>
+        <option value="1">金卡 +15%</option>
+        <option value="2">翡翠卡 +25%</option>
+        <option value="3">晶鑽卡 +30%</option>
+      </select></div>
+    <div><label for="have-sp">已累積會籍積分（本期）</label><input type="number" id="have-sp" min="0" step="1" value="0"></div>
+    <div><label for="have-own">其中自營航班積分</label><input type="number" id="have-own" min="0" step="1" value="0"></div>
+    <div><label for="goal">計算目標</label>
+      <select id="goal"><option value="up">晉升（12 個月內）</option><option value="renew">續卡（2 年內）</option></select></div>
+  </div>
+  <div class="tiers" style="margin-top:16px" id="tiers"></div>
+  <p class="note" id="half-note"></p>
+</section>
+
+<details>
+  <summary>規則設定：艙等累積比例（可修改）</summary>
+  <table class="rules" id="rules"><thead><tr><th>艙位</th><th>訂位代碼</th><th>累積比例 %</th><th>積分係數（相對 Y）</th></tr></thead><tbody></tbody></table>
+  <p class="note">預設值依華航官網「華航／華信飛行哩程及會籍積分累積」公告：O／Z／L／X／G／S 艙等<b>不累積哩程</b>；其中 L 艙（特惠票）與 G 艙（團體票）<b>可累積會籍積分</b>，S／X 艙則哩程與積分皆不累積。座艙升等 I／P 艙的哩程依原始購票艙等計算，請選原始艙等。華信國內線不累積哩程，每航段固定 1 會籍積分。計算哩程與積分時，華航以「機票艙等」與「搭乘艙等」兩者中較低者為準。</p>
+</details>
+<details>
+  <summary>規則設定：會籍積分估算模型</summary>
+  <p class="note">華航未公開完整的積分表，本頁以公開範例校準：台北–東京成田 M 艙單趟 24 分、台北–法蘭克福 C 艙單趟 125 分，歐美線 J 140／C 125／D 105／Y·B·M 85／K·V·T 60／L 33／G 28，紐約線略高。每段積分 = 距離級距的 Y 艙基準分 × 艙等係數。</p>
+  <table class="rules" id="bands"><thead><tr><th>航線哩程級距</th><th>Y 艙基準分</th></tr></thead><tbody></tbody></table>
+  <p class="note">若已在華航官網試算出實際積分，加入航段時填入「自訂每段會籍積分」即可取代估算。</p>
+</details>
+
+<section class="card" style="margin-top:18px" id="feedback">
+  <h2>發現數字不對？ <span class="hint">請附上航線、艙等與官網試算結果</span></h2>
+  <p class="note" style="margin-top:0">華航未公開完整的會籍積分表，本頁的積分是以公開範例校準的估算。若你在華航官網「哩程及積分試算」查到的數字和本頁不同，請到 <a id="issues-link" href="#" target="_blank" rel="noopener">GitHub Issues</a> 回報，我會更新估算模型。<br>
+  資料來源：華航官網「華航／華信飛行哩程及會籍積分累積」與「會員新制：會籍晉升與積分制度」頁面；積分範例為台北–東京成田 M 艙 24 分、台北–法蘭克福 C 艙 125 分。</p>
+</section>
+
+<footer>
+  會籍門檻（2025.11.27 起）：晉升金卡 360 分、翡翠卡 720 分、晶鑽卡 1,400 分，須於 12 個月內達成；續卡金卡 580 分、翡翠卡 1,150 分、晶鑽卡 2,240 分，須於 2 年內達成。兩者皆需至少一半積分來自華航或華信自營國際線航班。晶鑽卡超過續卡門檻後每 300 分可獲 20,000 哩。<br>
+  基本哩程以 IATA TPM 為準，台北–洛杉磯採官網公告 6,781 哩，其餘航線採機場間大圓距離估算，可能有小幅差異；轉機時各航班號分別計算，請分段加入。飛行哩程自搭機日起 36 個月有效。本頁為非官方試算工具，未使用任何航空公司商標或識別，亦不收集、不儲存任何個人資料；所有計算都在你的瀏覽器內完成。實際累積以 <a href="https://www.china-airlines.com/tw/zh/member/miles/earning/flight" target="_blank" rel="noopener">華航官網</a> 公告為準。
+</footer>
+</div>
+
+<script>
+// ---------- data ----------
+const AIRPORTS = {
+  TPE:["台北桃園",25.0777,121.2328], TSA:["台北松山",25.0694,121.5525], KHH:["高雄",22.5771,120.3500], RMQ:["台中",24.2647,120.6211], TNN:["台南",22.9504,120.2058], MZG:["澎湖馬公",23.5687,119.6281], KNH:["金門",24.4279,118.3594], HUN:["花蓮",24.0231,121.6180], TTT:["台東",22.7550,121.1017], LZN:["馬祖南竿",26.1598,119.9581],
+  HKG:["香港",22.3080,113.9185], MFM:["澳門",22.1496,113.5915],
+  NRT:["東京成田",35.7647,140.3864], HND:["東京羽田",35.5494,139.7798], KIX:["大阪關西",34.4320,135.2304], NGO:["名古屋",34.8584,136.8054], FUK:["福岡",33.5859,130.4510], CTS:["札幌新千歲",42.7752,141.6923], OKA:["沖繩那霸",26.1958,127.6459], HIJ:["廣島",34.4361,132.9194], KOJ:["鹿兒島",31.8034,130.7194], TAK:["高松",34.2142,134.0156], KMJ:["熊本",32.8373,130.8550], SDJ:["仙台",38.1397,140.9170], ISG:["石垣",24.3964,124.2450], MYJ:["松山（日本）",33.8272,132.6997], KIJ:["新潟",37.9559,139.1128],
+  ICN:["首爾仁川",37.4602,126.4407], GMP:["首爾金浦",37.5583,126.7906], PUS:["釜山",35.1795,128.9382],
+  BKK:["曼谷",13.6900,100.7501], CNX:["清邁",18.7668,98.9626], SIN:["新加坡",1.3644,103.9915], KUL:["吉隆坡",2.7456,101.7099], PEN:["檳城",5.2971,100.2770], MNL:["馬尼拉",14.5086,121.0198], CEB:["宿霧",10.3075,123.9794], SGN:["胡志明市",10.8188,106.6520], HAN:["河內",21.2212,105.8072], DAD:["峴港",16.0439,108.1994], PNH:["金邊",11.5466,104.8441], RGN:["仰光",16.9073,96.1332], CGK:["雅加達",-6.1256,106.6559], DPS:["峇里島",-8.7482,115.1672], SUB:["泗水",-7.3798,112.7868], DEL:["德里",28.5562,77.1000], BOM:["孟買",19.0896,72.8656],
+  PVG:["上海浦東",31.1434,121.8052], PEK:["北京首都",40.0799,116.6031], CAN:["廣州",23.3924,113.2988], SZX:["深圳",22.6393,113.8107], XMN:["廈門",24.5440,118.1277], FOC:["福州",25.9351,119.6632], HGH:["杭州",30.2295,120.4344], NKG:["南京",31.7420,118.8620], CTU:["成都雙流",30.5785,103.9471], WUH:["武漢",30.7838,114.2081], CKG:["重慶",29.7192,106.6417], TAO:["青島",36.2661,120.3744], DLC:["大連",38.9657,121.5386], CSX:["長沙",28.1892,113.2196], NNG:["南寧",22.6083,108.1722], HAK:["海口",19.9349,110.4590],
+  LAX:["洛杉磯",33.9416,-118.4085], SFO:["舊金山",37.6213,-122.3790], ONT:["安大略（加州）",34.0560,-117.6012], SEA:["西雅圖",47.4502,-122.3088], JFK:["紐約甘迺迪",40.6413,-73.7781], YVR:["溫哥華",49.1947,-123.1792], HNL:["檀香山",21.3187,-157.9224], GUM:["關島",13.4834,144.7960], PMO_:["",0,0],
+  LHR:["倫敦希斯洛",51.4700,-0.4543], AMS:["阿姆斯特丹",52.3105,4.7683], FRA:["法蘭克福",50.0379,8.5622], VIE:["維也納",48.1103,16.5697], PRG:["布拉格",50.1008,14.2600], FCO:["羅馬",41.8003,12.2389],
+  SYD:["雪梨",-33.9399,151.1753], BNE:["布里斯本",-27.3842,153.1175], MEL:["墨爾本",-37.6690,144.8410], PER:["伯斯",-31.9385,115.9672], AKL:["奧克蘭",-37.0082,174.7850]
+};
+delete AIRPORTS.PMO_;
+const DOMESTIC = new Set(["TPE","TSA","KHH","RMQ","TNN","MZG","KNH","HUN","TTT","LZN"]);
+// 官網公告之基本哩程（IATA TPM），有則優先於大圓距離
+const OFFICIAL_TPM = {"TPE-LAX":6781,"TPE-HKG":501};
+function routeMiles(a,b){ return OFFICIAL_TPM[a+"-"+b] ?? OFFICIAL_TPM[b+"-"+a] ?? gc(a,b); }
+const GROUPS = [
+  ["台灣（含華信國內線）",["TPE","TSA","KHH","RMQ","TNN","MZG","KNH","HUN","TTT","LZN"]],
+  ["港澳",["HKG","MFM"]],
+  ["日本",["NRT","HND","KIX","NGO","FUK","CTS","OKA","HIJ","KOJ","TAK","KMJ","SDJ","ISG","MYJ","KIJ"]],
+  ["韓國",["ICN","GMP","PUS"]],
+  ["東南亞／南亞",["BKK","CNX","SIN","KUL","PEN","MNL","CEB","SGN","HAN","DAD","PNH","RGN","CGK","DPS","SUB","DEL","BOM"]],
+  ["中國大陸",["PVG","PEK","CAN","SZX","XMN","FOC","HGH","NKG","CTU","WUH","CKG","TAO","DLC","CSX","NNG","HAK"]],
+  ["北美／太平洋",["LAX","SFO","ONT","SEA","JFK","YVR","HNL","GUM"]],
+  ["歐洲",["LHR","AMS","FRA","VIE","PRG","FCO"]],
+  ["大洋洲",["SYD","BNE","MEL","PER","AKL"]]
+];
+// cabin, label, codes, accrual %, status-point factor relative to Y
+const DEFAULT_CLASSES = [
+  {cabin:"商務艙", code:"J", pct:175, f:1.65},
+  {cabin:"商務艙", code:"C", pct:150, f:1.47},
+  {cabin:"商務艙", code:"D", pct:125, f:1.24},
+  {cabin:"豪華經濟艙", code:"W / U", pct:125, f:1.30},
+  {cabin:"豪華經濟艙", code:"A", pct:115, f:1.20},
+  {cabin:"豪華經濟艙", code:"E", pct:100, f:1.10},
+  {cabin:"經濟艙", code:"Y / B / M", pct:100, f:1.00},
+  {cabin:"經濟艙", code:"K / V / T", pct:80, f:0.71},
+  {cabin:"經濟艙", code:"R / Q / H / N", pct:50, f:0.55},
+  {cabin:"經濟艙（特惠票）", code:"L", pct:0, f:0.39},
+  {cabin:"經濟艙（團體票）", code:"G", pct:0, f:0.33}
+];
+// distance bands (statute miles, upper bound) and Y-class base status points
+const DEFAULT_BANDS = [
+  {max:800, y:16, label:"≤ 800（港澳、華東、華南、沖繩）"},
+  {max:1500, y:24, label:"801–1,500（日本、韓國、馬尼拉）"},
+  {max:3000, y:40, label:"1,501–3,000（東南亞、華北）"},
+  {max:5000, y:60, label:"3,001–5,000（大洋洲、印度）"},
+  {max:7200, y:85, label:"5,001–7,200（歐洲、美西、加拿大）"},
+  {max:Infinity, y:90, label:"> 7,200（紐約等美東）"}
+];
+const TIERS = [
+  {name:"金卡", key:"gold", up:360, renew:580, color:"var(--gold)", bonus:15},
+  {name:"翡翠卡", key:"emerald", up:720, renew:1150, color:"var(--emerald)", bonus:25},
+  {name:"晶鑽卡", key:"paragon", up:1400, renew:2240, color:"var(--diamond)", bonus:30}
+];
+const TIER_BONUS = [0,15,25,30];
+
+const ISSUES_URL = "https://github.com/ariachen2020/ci-miles-calculator/issues";
+
+// ---------- state ----------
+let state = { segments:[], tier:0, haveSp:0, haveOwn:0, goal:"up", mode:"ci",
+  classes: DEFAULT_CLASSES.map(c=>({...c})), bands: DEFAULT_BANDS.map(b=>({...b})) };
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("zh-Hant-TW");
+
+function gc(a,b){
+  const [,la1,lo1]=AIRPORTS[a],[,la2,lo2]=AIRPORTS[b];
+  const R=3958.7613, toR=d=>d*Math.PI/180;
+  const dLa=toR(la2-la1), dLo=toR(lo2-lo1);
+  const h=Math.sin(dLa/2)**2+Math.cos(toR(la1))*Math.cos(toR(la2))*Math.sin(dLo/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(h)));
+}
+function estSp(dist, factor){
+  const band = state.bands.find(b=>dist<=b.max) || state.bands[state.bands.length-1];
+  return Math.round(band.y*factor);
+}
+function partnerSp(miles){
+  if(miles<=0) return 0; if(miles<=1000) return 5; if(miles<=3000) return 10; if(miles<=5000) return 20; return 30;
+}
+
+// ---------- compute ----------
+function compute(){
+  const bonusPct = TIER_BONUS[state.tier];
+  let dist=0, base=0, bonus=0, sp=0, own=0, count=0;
+  const rows = state.segments.map(s=>{
+    const n = s.legs;
+    let r;
+    if(s.type==="ci" && DOMESTIC.has(s.from) && DOMESTIC.has(s.to)){
+      r = {label:`${s.from}–${s.to}${n>1?" 來回":""}`, sub:`${AIRPORTS[s.from][0]}–${AIRPORTS[s.to][0]} · 華信國內線`, cls:"國內線", dist:0, pct:"—", base:0, bonus:0, sp:1*n, est:false, own:true};
+      own += r.sp;
+    } else if(s.type==="ci"){
+      const cls = state.classes[s.cls];
+      const segBase = Math.round(s.dist*cls.pct/100);
+      const segBonus = Math.round(segBase*bonusPct/100);
+      const segSp = s.customSp!=null ? s.customSp : estSp(s.dist, cls.f);
+      r = {label:`${s.from}–${s.to}${n>1?" 來回":""}`, sub:`${AIRPORTS[s.from][0]}–${AIRPORTS[s.to][0]}`, cls:cls.code, dist:s.dist*n, pct:cls.pct+"%", base:segBase*n, bonus:segBonus*n, sp:segSp*n, est:s.customSp==null, own:true};
+      own += r.sp;
+    } else {
+      const segBase = s.miles;
+      const segSp = partnerSp(s.miles);
+      r = {label:s.name||"夥伴航班", sub:`${n} 段`, cls:"夥伴", dist:null, pct:"—", base:segBase*n, bonus:0, sp:segSp*n, est:false, own:false};
+    }
+    dist += r.dist||0; base += r.base; bonus += r.bonus; sp += r.sp; count += n;
+    return r;
+  });
+  return {rows, dist, base, bonus, total:base+bonus, sp, own, count, bonusPct};
+}
+
+// ---------- render ----------
+function render(){
+  const c = compute();
+  $("t-base").textContent = fmt(c.base);
+  $("t-bonus").textContent = c.bonus? "+"+fmt(c.bonus) : "0";
+  $("t-bonus-sub").textContent = c.bonusPct? `${["","金卡","翡翠卡","晶鑽卡"][state.tier]} +${c.bonusPct}%` : "一般會員無加成";
+  $("t-total").textContent = fmt(c.total);
+  $("t-segs").textContent = `${c.count} 個航段`;
+  $("t-sp").textContent = fmt(c.sp);
+  $("t-sp-sub").textContent = `自營 ${fmt(c.own)} 分 · 夥伴 ${fmt(c.sp-c.own)} 分`;
+
+  const body = $("seg-body"); body.innerHTML="";
+  c.rows.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `<td><div>${r.label}</div><div style="font-size:12px;color:var(--ink-2)">${r.sub}</div></td>
+      <td>${r.cls}</td>
+      <td class="num">${r.dist==null?"—":fmt(r.dist)}</td>
+      <td class="num">${r.pct}</td>
+      <td class="num">${fmt(r.base)}</td>
+      <td class="num">${r.bonus?"+"+fmt(r.bonus):"0"}</td>
+      <td class="num"><b>${fmt(r.base+r.bonus)}</b></td>
+      <td class="num">${fmt(r.sp)} ${r.est?'<span class="pill est">估</span>':'<span class="pill">實</span>'}</td>
+      <td><button type="button" class="small ghost" data-del="${i}" aria-label="刪除航段">✕</button></td>`;
+    body.appendChild(tr);
+  });
+  $("segs").hidden = c.rows.length===0; $("empty").hidden = c.rows.length>0;
+  $("f-dist").textContent=fmt(c.dist); $("f-base").textContent=fmt(c.base); $("f-bonus").textContent=c.bonus?"+"+fmt(c.bonus):"0"; $("f-total").textContent=fmt(c.total); $("f-sp").textContent=fmt(c.sp);
+
+  // tiers
+  const totalSp = state.haveSp + c.sp, ownSp = state.haveOwn + c.own;
+  const wrap=$("tiers"); wrap.innerHTML="";
+  // 晉升：只看比目前等級高的卡；續卡：只看目前這張卡
+  const visible = state.goal==="up" ? TIERS.filter((t,i)=>i+1>state.tier) : TIERS.filter((t,i)=>i+1===state.tier);
+  if(visible.length===0){
+    const msg = state.goal==="up" ? "晶鑽卡已是最高等級，沒有可晉升的目標。請把「計算目標」改為「續卡」。" : "華夏卡（一般會員）沒有續卡門檻。請把「計算目標」改為「晉升」，查看晉升金卡所需積分。";
+    wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">${msg}</div>`;
+  }
+  visible.forEach(t=>{
+    const need = state.goal==="up"? t.up : t.renew;
+    const halfNeed = need/2;
+    const pct = Math.min(100, totalSp/need*100);
+    const ownOk = ownSp >= halfNeed;
+    const reached = totalSp>=need && ownOk;
+    const div=document.createElement("div"); div.className="tier"; div.style.setProperty("--tc",t.color);
+    let status;
+    if(reached) status = `<b style="color:var(--ok)">已達標</b>`;
+    else if(totalSp>=need && !ownOk) status = `總分已達，但自營積分還差 <b>${fmt(halfNeed-ownSp)}</b> 分`;
+    else status = `還差 <b>${fmt(need-totalSp)}</b> 分${ownSp<halfNeed?`，其中自營至少 <b>${fmt(halfNeed-ownSp)}</b> 分`:""}`;
+    // how many more of the first CI segment would get there
+    let trips="";
+    const firstCi = c.rows.find(r=>r.own);
+    if(!reached && firstCi && firstCi.sp>0){
+      const perTrip = firstCi.sp;
+      const gap = Math.max(need-totalSp, halfNeed-ownSp);
+      trips = `<br>再飛 <b>${Math.ceil(gap/perTrip)}</b> 次「${firstCi.label}」即可達標`;
+    }
+    const drop = state.goal==="renew" ? `<br>未達標將降為 ${["華夏卡","金卡","翡翠卡"][state.tier-1]}` : "";
+    div.innerHTML = `<h3>${state.goal==="renew"?"續卡 ":"晉升 "}${t.name}<span>${fmt(Math.min(totalSp,need))} / ${fmt(need)}</span></h3>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="meta">${state.goal==="up"?"晉升":"續卡"}門檻 ${fmt(need)} 分 · 自營 ≥ ${fmt(halfNeed)} 分 · 哩程加成 +${t.bonus}%<br>${status}${trips}${drop}</div>`;
+    wrap.appendChild(div);
+  });
+  $("half-note").innerHTML = `目前計入：已累積 <b>${fmt(state.haveSp)}</b> 分 + 本行程估算 <b>${fmt(c.sp)}</b> 分 = <b>${fmt(totalSp)}</b> 分（自營 <b>${fmt(ownSp)}</b> 分）。` +
+    (state.tier===3 && state.goal==="renew" && totalSp>2240 ? ` 晶鑽卡超出 2,240 分後每滿 300 分可獲 20,000 哩，目前超出 ${fmt(totalSp-2240)} 分，可獲 <b>${fmt(Math.floor((totalSp-2240)/300)*20000)}</b> 哩。` : "");
+
+  window.claude?.hot?.snapshot?.(()=>state);
+}
+
+function renderRules(){
+  const tb=$("rules").querySelector("tbody"); tb.innerHTML="";
+  state.classes.forEach((c,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${c.cabin}</td><td><b>${c.code}</b></td>
+      <td><input type="number" id="pct-${i}" min="0" max="300" step="5" value="${c.pct}" data-pct="${i}" aria-label="${c.code} 累積比例"></td>
+      <td><input type="number" id="f-${i}" min="0" max="3" step="0.01" value="${c.f}" data-f="${i}" aria-label="${c.code} 積分係數"></td>`;
+    tb.appendChild(tr);
+  });
+  const bb=$("bands").querySelector("tbody"); bb.innerHTML="";
+  state.bands.forEach((b,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${b.label}</td><td><input type="number" id="band-${i}" min="0" step="1" value="${b.y}" data-band="${i}" aria-label="${b.label} 基準分"></td>`;
+    bb.appendChild(tr);
+  });
+  const cls=$("cls"); cls.innerHTML="";
+  state.classes.forEach((c,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=`${c.cabin} ${c.code}（${c.pct}%）`; cls.appendChild(o); });
+}
+
+function fillAirports(){
+  for(const id of ["from","to"]){
+    const sel=$(id); sel.innerHTML="";
+    GROUPS.forEach(([g,codes])=>{
+      const og=document.createElement("optgroup"); og.label=g;
+      codes.forEach(code=>{ const o=document.createElement("option"); o.value=code; o.textContent=`${code} ${AIRPORTS[code][0]}`; og.appendChild(o); });
+      sel.appendChild(og);
+    });
+  }
+  $("from").value="TPE"; $("to").value="NRT";
+}
+
+// ---------- events ----------
+function setMode(m){
+  state.mode=m;
+  $("mode-ci").setAttribute("aria-pressed", m==="ci"); $("mode-partner").setAttribute("aria-pressed", m==="partner");
+  $("form-ci").hidden = m!=="ci"; $("form-partner").hidden = m!=="partner";
+}
+function start(saved){
+  if(saved && saved.segments){ state = {...state, ...saved}; if(!saved.classes) state.classes=DEFAULT_CLASSES.map(c=>({...c})); if(!saved.bands) state.bands=DEFAULT_BANDS.map(b=>({...b})); }
+  fillAirports(); renderRules();
+  const il=$("issues-link"); if(ISSUES_URL){ il.href=ISSUES_URL; } else { il.removeAttribute("href"); il.textContent="回報管道（部署後補上 GitHub Issues 連結）"; }
+  $("tier").value=state.tier; $("have-sp").value=state.haveSp; $("have-own").value=state.haveOwn; $("goal").value=state.goal; setMode(state.mode||"ci");
+  $("cls").value = 6; // Y/B/M default
+
+  $("mode-ci").onclick=()=>setMode("ci"); $("mode-partner").onclick=()=>setMode("partner");
+  $("add").onclick=()=>{
+    const from=$("from").value,to=$("to").value;
+    if(from===to) { $("to").focus(); return; }
+    const custom=parseInt($("custom-dist").value,10);
+    const customSp=$("custom-sp").value===""?null:Math.max(0,parseInt($("custom-sp").value,10)||0);
+    state.segments.push({type:"ci",from,to,cls:+$("cls").value,legs:+$("rt").value,dist:custom>0?custom:routeMiles(from,to),customSp});
+    $("custom-dist").value=""; $("custom-sp").value="";
+    render();
+  };
+  $("p-add").onclick=()=>{
+    const miles=Math.max(0,parseInt($("p-miles").value,10)||0);
+    if(!miles){ $("p-miles").focus(); return; }
+    state.segments.push({type:"partner",name:$("p-name").value.trim(),miles,legs:+$("p-rt").value});
+    $("p-name").value=""; $("p-miles").value="";
+    render();
+  };
+  $("seg-body").addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(b){ state.segments.splice(+b.dataset.del,1); render(); } });
+  $("clear").onclick=()=>{ state.segments=[]; render(); };
+  $("tier").onchange=e=>{ state.tier=+e.target.value; if(state.tier===3) state.goal="renew"; if(state.tier===0) state.goal="up"; $("goal").value=state.goal; render(); };
+  $("have-sp").oninput=e=>{ state.haveSp=Math.max(0,parseInt(e.target.value,10)||0); render(); };
+  $("have-own").oninput=e=>{ state.haveOwn=Math.max(0,parseInt(e.target.value,10)||0); render(); };
+  $("goal").onchange=e=>{ state.goal=e.target.value; render(); };
+  $("rules").addEventListener("input",e=>{
+    const t=e.target;
+    if(t.dataset.pct!=null){ state.classes[+t.dataset.pct].pct=Math.max(0,parseFloat(t.value)||0); }
+    if(t.dataset.f!=null){ state.classes[+t.dataset.f].f=Math.max(0,parseFloat(t.value)||0); }
+    const keep=$("cls").value;
+    state.classes.forEach((c,i)=>{ $("cls").options[i].textContent=`${c.cabin} ${c.code}（${c.pct}%）`; });
+    $("cls").value=keep; render();
+  });
+  $("bands").addEventListener("input",e=>{ const t=e.target; if(t.dataset.band!=null){ state.bands[+t.dataset.band].y=Math.max(0,parseFloat(t.value)||0); render(); } });
+
+  if(state.segments.length===0){
+    // realistic starting example: a TPE–NRT round trip in M, and a TPE–LAX round trip in C
+    state.segments.push({type:"ci",from:"TPE",to:"NRT",cls:6,legs:2,dist:routeMiles("TPE","NRT"),customSp:null});
+    state.segments.push({type:"ci",from:"TPE",to:"LAX",cls:1,legs:2,dist:routeMiles("TPE","LAX"),customSp:null});
+  }
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
